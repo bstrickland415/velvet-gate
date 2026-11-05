@@ -12,7 +12,7 @@ just fill this out real quick (no account needed):
 
 it’ll ask how you actually text, your boundaries, and there’s a short script you can record in your normal voice if you want.
 
-takes like 10-15 mins. when you’re done just download the file and shoot it back to me.
+takes like 10-15 mins. when you’re done, download the files and upload them at the bottom of the same page.
 
 nothing goes live without you seeing it first.
 ```
@@ -27,12 +27,12 @@ working on that AI helper we talked about — the one that can handle a lot of t
 first step is locking in your actual voice and boundaries:
 [PASTE STREAMLIT LINK HERE]
 
-no account needed, just fill it out and send me the file it gives you at the end.
+no account needed. just fill it out, download the files, then upload them at the bottom of the page.
 
 takes about 10-15 mins. nothing goes live without your approval.
 ```
 
-## After they send the file back
+## After they submit
 
 ```
 got it, thank you.
