@@ -13,18 +13,29 @@ st.markdown("""
 <style>
     .stApp { max-width: 740px; margin: 0 auto; }
     h1 { font-size: 1.8rem !important; margin-bottom: 0.15rem; }
-    .subtitle { color: #888; margin-bottom: 1.5rem; font-size: 1.05rem; }
+    .subtitle { color: #888; margin-bottom: 1.2rem; font-size: 1.05rem; }
     .section { margin-top: 1.8rem; padding-top: 1rem; border-top: 1px solid #333; }
     .stButton>button { width: 100%; }
     .voice-box { background: #1a1a1a; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid #333; margin: 0.8rem 0 1.2rem 0; line-height: 1.55; }
+    .pioneer { background: linear-gradient(135deg, #1a1a1a, #2a1a2a); border: 1px solid #5a3a5a; border-radius: 12px; padding: 1.1rem 1.3rem; margin: 1.2rem 0 1.8rem 0; }
 </style>
 """, unsafe_allow_html=True)
 
 st.title("🖤 Velvet Gate")
 st.markdown('<p class="subtitle">Creator Profile & Voice Training</p>', unsafe_allow_html=True)
 
-st.success("No account needed. Just fill this out, download your file, and send it back.")
+st.success("No account needed. Just fill this out, download your files, then upload them back below.")
 st.caption("Takes about 10–15 minutes. Answer in your real voice — that’s what the AI will learn.")
+
+# Pioneer note
+st.markdown("""
+<div class="pioneer">
+You’re one of the first in on this.<br><br>
+This system is being built to become the quiet standard for high-level creators who are too busy to live in their DMs. 
+Your answers right now are literally training the foundation.<br><br>
+So give it the real you — not the polished version. The better you answer, the sharper this thing gets for everyone who comes after.
+</div>
+""", unsafe_allow_html=True)
 
 # ---------- Section 1 ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
@@ -74,7 +85,8 @@ st.caption("Record it, then upload the file below. Even 20–30 seconds helps a 
 
 voice_file = st.file_uploader(
     "Upload your voice recording (mp3, m4a, wav, ogg)",
-    type=["mp3", "m4a", "wav", "ogg", "aac"]
+    type=["mp3", "m4a", "wav", "ogg", "aac"],
+    key="voice_upload"
 )
 
 voice_notes = st.text_area("Or paste a quick transcript / extra notes about how you sound", height=70)
@@ -147,11 +159,11 @@ extra = st.text_area(
     placeholder="Slang, vibe, how you flirt, things you hate, etc."
 )
 
-# ---------- Submit ----------
+# ---------- Generate Profile ----------
 st.markdown("---")
 st.caption("* Required fields")
 
-submitted = st.button("Submit & Download Profile", type="primary")
+submitted = st.button("Generate Profile", type="primary")
 
 if submitted:
     if not name or not examples or not hard_boundaries:
@@ -190,29 +202,37 @@ if submitted:
             "has_voice_file": voice_file is not None
         }
 
-        st.success("Profile ready. Download the file below and send it to your operator.")
+        st.success("Profile ready.")
         
         st.download_button(
             label="📥 Download my profile (JSON)",
             data=json.dumps(profile, indent=2),
             file_name=f"velvet_gate_profile_{name.replace(' ', '_').lower()}.json",
-            mime="application/json"
+            mime="application/json",
+            key="dl_json"
         )
 
         if voice_file is not None:
-            st.info(f"You also uploaded a voice file ({voice_file.name}). Please send that audio file along with the JSON when you reply.")
             st.download_button(
                 label="📥 Download my voice recording",
                 data=voice_file.getvalue(),
                 file_name=voice_file.name,
-                mime=voice_file.type or "audio/mpeg"
+                mime=voice_file.type or "audio/mpeg",
+                key="dl_voice"
             )
 
-        st.markdown("---")
-        st.markdown("**What happens next**")
-        st.markdown("""
-        1. Send the downloaded JSON (and voice file if you made one) back to the person who sent you this link.  
-        2. They’ll lock your voice profile into the system.  
-        3. Nothing goes live without your approval.
-        """)
+# ---------- Upload completed files back ----------
+st.markdown("---")
+st.subheader("Send it back")
+st.markdown("Once you’ve downloaded your profile (and voice file if you made one), upload them here so your operator receives them directly.")
+
+uploaded_profile = st.file_uploader("Upload your completed profile JSON", type=["json"], key="final_json")
+uploaded_audio = st.file_uploader("Upload your voice recording (optional)", type=["mp3", "m4a", "wav", "ogg", "aac"], key="final_audio")
+
+if st.button("Submit everything to operator"):
+    if uploaded_profile is None:
+        st.error("Please upload the JSON profile file first.")
+    else:
+        st.success("Received. Your operator will lock this in and follow up with you.")
         st.balloons()
+        st.markdown("You can close this page now. Nothing goes live without your approval.")
