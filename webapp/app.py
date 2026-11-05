@@ -9,29 +9,30 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# Minimal clean styling
 st.markdown("""
 <style>
-    .stApp { max-width: 720px; margin: 0 auto; }
-    h1 { font-size: 1.8rem !important; margin-bottom: 0.2rem; }
-    .subtitle { color: #888; margin-bottom: 2rem; }
-    .section { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #333; }
+    .stApp { max-width: 740px; margin: 0 auto; }
+    h1 { font-size: 1.8rem !important; margin-bottom: 0.15rem; }
+    .subtitle { color: #888; margin-bottom: 1.5rem; font-size: 1.05rem; }
+    .section { margin-top: 1.8rem; padding-top: 1rem; border-top: 1px solid #333; }
     .stButton>button { width: 100%; }
+    .voice-box { background: #1a1a1a; padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid #333; margin: 0.8rem 0 1.2rem 0; line-height: 1.55; }
 </style>
 """, unsafe_allow_html=True)
 
 st.title("🖤 Velvet Gate")
 st.markdown('<p class="subtitle">Creator Profile & Voice Training</p>', unsafe_allow_html=True)
 
-st.info("This takes about 8–12 minutes. Answer honestly — the AI will use your real style.")
+st.success("No account needed. Just fill this out, download your file, and send it back.")
+st.caption("Takes about 10–15 minutes. Answer in your real voice — that’s what the AI will learn.")
 
 # ---------- Section 1 ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
 st.subheader("1. Basic Identity")
 
-name = st.text_input("Preferred name / stage name")
+name = st.text_input("Preferred name / stage name *")
 age_range = st.text_input("Age range you want presented", placeholder="e.g. 24-27")
-bio = st.text_area("Short bio (2–3 sentences in your own words)", height=100)
+bio = st.text_area("Short bio (2–3 sentences in your own words)", height=90)
 cities = st.text_input("Cities / areas you work or market in")
 
 # ---------- Section 2 ----------
@@ -44,48 +45,73 @@ texting_style = st.selectbox(
 )
 
 examples = st.text_area(
-    "Paste 5–6 real messages you’ve actually sent to clients (best if real)",
-    height=160,
-    placeholder="Just paste them here, one after another..."
+    "Paste 5–6 real messages you’ve actually sent to clients *",
+    height=150,
+    placeholder="Real messages work best. Just paste them here..."
 )
 
-soft_close = st.text_area("How do you usually soft-close or leave the door open?", height=80)
+soft_close = st.text_area("How do you usually soft-close or leave the door open?", height=70)
 common_phrases = st.text_input("Words or phrases you use a lot")
 never_phrases = st.text_input("Words or phrases you NEVER want the AI to use")
 
-# ---------- Section 3 ----------
+# ---------- Voice Recording ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
-st.subheader("3. Boundaries & Safety")
+st.subheader("3. Voice Sample (optional but powerful)")
 
-hard_boundaries = st.text_area("Hard boundaries the AI must never cross", height=100)
-soft_boundaries = st.text_area("Soft boundaries (prefer to avoid)", height=80)
-pushy_handling = st.text_area("How do you handle someone who gets pushy or disrespectful?", height=80)
-escalate_topics = st.text_input("Any topic that should immediately escalate to you?")
+st.markdown("Read this short script out loud and record yourself on your phone (Voice Memos / Recorder app is fine):")
+
+st.markdown("""
+<div class="voice-box">
+Hey… so this is just me talking normally.<br><br>
+I’m pretty direct but I still like to keep things light. I don’t over-explain and I don’t chase.<br><br>
+If someone seems serious I’ll give them my time. If they’re just playing games I usually go quiet pretty quick.<br><br>
+I like when a conversation feels natural… not forced or salesy.<br><br>
+That’s basically how I talk.
+</div>
+""", unsafe_allow_html=True)
+
+st.caption("Record it, then upload the file below. Even 20–30 seconds helps a lot.")
+
+voice_file = st.file_uploader(
+    "Upload your voice recording (mp3, m4a, wav, ogg)",
+    type=["mp3", "m4a", "wav", "ogg", "aac"]
+)
+
+voice_notes = st.text_area("Or paste a quick transcript / extra notes about how you sound", height=70)
 
 # ---------- Section 4 ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
-st.subheader("4. Money & Qualification")
+st.subheader("4. Boundaries & Safety")
+
+hard_boundaries = st.text_area("Hard boundaries the AI must never cross *", height=90)
+soft_boundaries = st.text_area("Soft boundaries (prefer to avoid)", height=70)
+pushy_handling = st.text_area("How do you handle someone who gets pushy or disrespectful?", height=70)
+escalate_topics = st.text_input("Any topic that should immediately escalate to you?")
+
+# ---------- Section 5 ----------
+st.markdown('<div class="section"></div>', unsafe_allow_html=True)
+st.subheader("5. Money & Qualification")
 
 rate_style = st.selectbox(
     "How do you normally talk about rates?",
     ["", "Direct", "Vague / soft", "Menu-style", "Only after they show seriousness"]
 )
 
-spender_signals = st.text_area("What signals tell you someone is a serious spender?", height=80)
+spender_signals = st.text_area("What signals tell you someone is a serious spender?", height=70)
 good_phrases = st.text_input("Client phrases that usually mean they’ll spend well")
 red_flags = st.text_input("Red-flag phrases that make you disengage")
 
-# ---------- Section 5 ----------
-st.markdown('<div class="section"></div>', unsafe_allow_html=True)
-st.subheader("5. Availability & Logistics")
-
-availability_style = st.text_area("How do you currently talk about availability?", height=80)
-use_calendar = st.radio("Should the AI reference a rate card / availability calendar?", ["Yes", "No", "Maybe later"])
-never_logistics = st.text_area("Anything the AI should NEVER say about meeting or logistics?", height=80)
-
 # ---------- Section 6 ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
-st.subheader("6. Content & Online Presence")
+st.subheader("6. Availability & Logistics")
+
+availability_style = st.text_area("How do you currently talk about availability?", height=70)
+use_calendar = st.radio("Should the AI reference a rate card / availability calendar?", ["Yes", "No", "Maybe later"])
+never_logistics = st.text_area("Anything the AI should NEVER say about meeting or logistics?", height=70)
+
+# ---------- Section 7 ----------
+st.markdown('<div class="section"></div>', unsafe_allow_html=True)
+st.subheader("7. Content & Online Presence")
 
 platforms = st.multiselect(
     "Platforms you use or want help with",
@@ -97,9 +123,9 @@ caption_tone = st.selectbox(
 )
 content_themes = st.text_input("Content themes to push or avoid")
 
-# ---------- Section 7 ----------
+# ---------- Section 8 ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
-st.subheader("7. Takeover Preferences")
+st.subheader("8. Takeover Preferences")
 
 alert_speed = st.selectbox(
     "When a high-value lead appears, how fast do you want to be alerted?",
@@ -111,22 +137,25 @@ ai_after_takeover = st.radio(
     ["Stay completely silent", "Suggest possible replies", "Not sure yet"]
 )
 
-# ---------- Section 8 ----------
+# ---------- Section 9 ----------
 st.markdown('<div class="section"></div>', unsafe_allow_html=True)
-st.subheader("8. Anything Else")
+st.subheader("9. Anything Else")
 
 extra = st.text_area(
-    "Anything else the AI needs to know to sound like you (extra notes, slang, vibe, etc.)",
-    height=120
+    "Anything else the AI needs to know to sound like you",
+    height=100,
+    placeholder="Slang, vibe, how you flirt, things you hate, etc."
 )
 
 # ---------- Submit ----------
 st.markdown("---")
-submitted = st.button("Submit Profile", type="primary")
+st.caption("* Required fields")
+
+submitted = st.button("Submit & Download Profile", type="primary")
 
 if submitted:
-    if not name or not examples:
-        st.error("Please at least fill in your name and some real example messages.")
+    if not name or not examples or not hard_boundaries:
+        st.error("Please fill in at least: Name, real example messages, and hard boundaries.")
     else:
         profile = {
             "submitted_at": datetime.utcnow().isoformat() + "Z",
@@ -139,6 +168,7 @@ if submitted:
             "soft_close": soft_close,
             "common_phrases": common_phrases,
             "never_phrases": never_phrases,
+            "voice_notes": voice_notes,
             "hard_boundaries": hard_boundaries,
             "soft_boundaries": soft_boundaries,
             "pushy_handling": pushy_handling,
@@ -156,14 +186,33 @@ if submitted:
             "alert_speed": alert_speed,
             "alert_method": alert_method,
             "ai_after_takeover": ai_after_takeover,
-            "extra": extra
+            "extra": extra,
+            "has_voice_file": voice_file is not None
         }
 
-        st.success("Profile captured. Download it below and send the file to your operator.")
+        st.success("Profile ready. Download the file below and send it to your operator.")
+        
         st.download_button(
-            label="Download my profile (JSON)",
+            label="📥 Download my profile (JSON)",
             data=json.dumps(profile, indent=2),
             file_name=f"velvet_gate_profile_{name.replace(' ', '_').lower()}.json",
             mime="application/json"
         )
+
+        if voice_file is not None:
+            st.info(f"You also uploaded a voice file ({voice_file.name}). Please send that audio file along with the JSON when you reply.")
+            st.download_button(
+                label="📥 Download my voice recording",
+                data=voice_file.getvalue(),
+                file_name=voice_file.name,
+                mime=voice_file.type or "audio/mpeg"
+            )
+
+        st.markdown("---")
+        st.markdown("**What happens next**")
+        st.markdown("""
+        1. Send the downloaded JSON (and voice file if you made one) back to the person who sent you this link.  
+        2. They’ll lock your voice profile into the system.  
+        3. Nothing goes live without your approval.
+        """)
         st.balloons()
