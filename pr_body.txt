@@ -1,0 +1,8 @@
+Phase 1 Step 1: Fork persona-agent, rename to Velvet Gate, foundation
+
+- Forked persona-agent into velvet_gate/ package (config, models, persona, scoring, safety, store, telegram, llm, core).
+- Neutralized persona: removed all Vespera/goth/OnlyFans references, added neutral Creator Concierge persona with runtime creator profile overrides.
+- Hardened lead scoring: deterministic Low / Medium / High tiers with reason strings, signal tags, and returning-user bonus.
+- Safety gate: refusal checks for payment collection and in-person logistics, 3-level kill switches, and JSONL audit logging.
+- Outbound Telegram alert router with deduplication.
+- Verified with 38 passing unit tests.
