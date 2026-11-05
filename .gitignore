@@ -1,0 +1,16 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+env/
+venv/
+
+# Velvet Gate runtime data & secrets
+data/
+config/creator_profile.json
+*.tmp
+
+# Streamlit
+.streamlit/secrets.toml
