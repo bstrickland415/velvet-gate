@@ -1,76 +1,74 @@
 # Velvet Gate
 
-**AI Concierge System for High-Class Escorts Transitioning to Online Content**
+AI concierge for high-class creators moving into online content.
+
+It handles the noisy stuff — socials, Reddit, basic chat — speaks in the creator’s voice, scores every lead, and only pings the human when someone actually looks worth talking to.
 
 > “Only the money gets through.”
 
-Velvet Gate is a private AI system that handles socials, Reddit, basic chatting, and content grunt work for busy high-class providers. It speaks in their voice, scores every lead by spend potential, and only alerts the creator when a high-value client appears so they can take over and close.
+**Status: Pre-alpha.** Phase 1 foundation and scoring are in. Looking for people who want to help finish the remaining pieces so this can ship.
 
 ---
 
-## Current Status (Nov 5, 2026)
+## What’s built
 
-| Area | Status |
-|------|--------|
-| Product brief & architecture | Complete |
-| Hermes agent plan | Complete |
-| **Phase 1 Step 1 — Foundation** | **Done** |
-| **Phase 1 Step 2 — Scoring Hardening** | **Done** |
-| Phase 1 Step 3 — Telegram Alert Path | **Next** |
-| Creator questionnaire webapp | Ready to deploy |
-| Core Python package (`velvet_gate/`) | In place |
-| Tests (scoring, safety, persona, telegram, etc.) | Present |
+- Core package (`velvet_gate/`) — scoring, persona, safety, Telegram, storage, LLM glue
+- Creator questionnaire webapp (Streamlit)
+- Tests for the important paths
+- Architecture and phase docs
 
-**Next focus:** Phase 1 Step 3 — Telegram bot + high-score alerts + takeover link.
+## What’s next (help wanted)
 
----
+These are the highest-leverage things left:
 
-## Quick Links
+1. **Telegram alert path** — high-score leads fire a message with a clean takeover link
+2. **Live credentials + real creator onboarding** — get the first real profiles running
+3. **Hardening & edge cases** around scoring and safety
+4. **Dashboard / takeover flow** polish
 
-- [Product Brief](docs/PRODUCT_BRIEF.md)
-- [Technical Architecture](architecture/ARCHITECTURE.md)
-- [Hermes Agent Plan](agents/HERMES_AGENT_PLAN.md)
-- [Phase 1 Build Plan](phases/PHASE_1.md)
-- [Operator Starter Guide](docs/OPERATOR_STARTER.md)
-- [Creator Questionnaire](docs/CREATOR_QUESTIONNAIRE.md)
-- [Text Message Templates](docs/TEXT_MESSAGE_TEMPLATES.md)
-- [Creator Profile Webapp](webapp/) → deploy on Streamlit Community Cloud
+If any of that sounds interesting, open an issue or just start a PR. I’m moving fast and will review quickly.
 
 ---
 
-## Repo Structure
+## Quick start for contributors
 
-```
-velvet_gate/          # Core package (scoring, persona, safety, telegram, store, llm)
-webapp/               # Creator questionnaire Streamlit app
-docs/                 # Product, operator, and onboarding docs
-agents/               # Hermes orchestration plan
-architecture/         # Architecture + ADRs
-phases/               # Phase 1 plan
-tests/                # Unit tests
-config/               # Example creator profile
+```bash
+git clone https://github.com/bstrickland415/velvet-gate.git
+cd velvet-gate
+python -m venv .venv
+source .venv/bin/activate   # or .venv\Scripts\activate on Windows
+pip install -r requirements.txt
 ```
 
----
-
-## Creator Onboarding Flow
-
-1. Deploy `webapp/app.py` on Streamlit Community Cloud (free)
-2. Send the personal text template with the live link
-3. Creator fills questionnaire + optional voice sample
-4. Creator downloads files and uploads them back on the same page
-5. Operator locks the persona profile into the system
+Look at:
+- `phases/PHASE_1.md` — current build plan
+- `docs/PRODUCT_BRIEF.md` — what this is trying to be
+- `architecture/ARCHITECTURE.md` — how the pieces fit
+- `tests/` — existing coverage
 
 ---
 
-## Base Assets Reused
+## Repo layout
 
-- Vespera persona-agent (`bstrickland415/persona-agent`)
-- Lead scoring patterns
-- Persona lock approach
-- Orb-style memory concepts
+```
+velvet_gate/     # core package
+webapp/          # creator questionnaire (Streamlit)
+docs/            # product + operator docs
+agents/          # Hermes plan
+architecture/    # architecture notes
+phases/          # phase plans
+tests/           # unit tests
+config/          # example creator profile
+```
 
 ---
 
 ## License
-Private. All rights reserved.
+
+Currently private / all rights reserved while it’s in pre-alpha.  
+If we open it further later, that will be decided then.
+
+---
+
+Built by [@bstrickland415](https://github.com/bstrickland415).  
+DM or open an issue if you want to jump in.
