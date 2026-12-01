@@ -1,6 +1,6 @@
 # Velvet Gate
 
-AI concierge for high-class creators moving into online content.
+AI concierge for high-ticket creators moving into online content.
 
 It handles the noisy stuff — socials, Reddit, basic chat — speaks in the creator’s voice, scores every lead, and only pings the human when someone actually looks worth talking to.
 
@@ -65,10 +65,10 @@ config/          # example creator profile
 
 ## License
 
-Currently private / all rights reserved while it’s in pre-alpha.  
-If we open it further later, that will be decided then.
+All rights reserved for now while it’s in pre-alpha.  
+Contributor PRs are welcome under the same terms.
 
 ---
 
 Built by [@bstrickland415](https://github.com/bstrickland415).  
-DM or open an issue if you want to jump in.
+Open an issue or PR if you want to jump in.
