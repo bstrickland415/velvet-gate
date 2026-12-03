@@ -1,4 +1,3 @@
-import os
 import uuid
 from datetime import datetime
 import streamlit as st
@@ -10,8 +9,105 @@ from velvet_gate.store import Stores
 st.set_page_config(
     page_title="Velvet Gate",
     page_icon="🖤",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+# ========== CUSTOM CSS — dark professional look ==========
+st.markdown("""
+<style>
+    /* Global dark theme */
+    .stApp {
+        background-color: #0e0e0f;
+        color: #e8e6e3;
+    }
+    
+    /* Sidebar */
+    section[data-testid="stSidebar"] {
+        background-color: #141416;
+        border-right: 1px solid #2a2a2e;
+    }
+    section[data-testid="stSidebar"] .stMarkdown {
+        color: #c9c5c0;
+    }
+    
+    /* Headers */
+    h1, h2, h3 {
+        color: #f5f2ed !important;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+    }
+    
+    /* Metrics */
+    [data-testid="stMetric"] {
+        background: #1a1a1d;
+        border: 1px solid #2c2c30;
+        border-radius: 12px;
+        padding: 12px 16px;
+    }
+    [data-testid="stMetricLabel"] {
+        color: #9a9590 !important;
+    }
+    [data-testid="stMetricValue"] {
+        color: #f0ebe3 !important;
+    }
+    
+    /* Chat messages */
+    [data-testid="stChatMessage"] {
+        background-color: #161618;
+        border: 1px solid #2a2a2e;
+        border-radius: 14px;
+        padding: 12px 16px;
+        margin-bottom: 8px;
+    }
+    
+    /* Buttons */
+    .stButton > button {
+        border-radius: 10px;
+        font-weight: 500;
+        border: 1px solid #3a3a40;
+        transition: all 0.15s ease;
+    }
+    .stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #8b5a2b, #c9a66b);
+        color: #0e0e0f;
+        border: none;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background: linear-gradient(135deg, #a06d35, #ddb87a);
+        color: #0e0e0f;
+    }
+    
+    /* Status banners */
+    .status-pill {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+    }
+    .pill-high { background: #2a1f0a; color: #e8c07a; border: 1px solid #5c4218; }
+    .pill-medium { background: #1f1f12; color: #c9c07a; border: 1px solid #4a4818; }
+    .pill-low { background: #1a1a1d; color: #8a8580; border: 1px solid #333; }
+    .pill-takeover { background: #2a1212; color: #e07a7a; border: 1px solid #5c2828; }
+    .pill-live { background: #122a18; color: #7ae09a; border: 1px solid #285c38; }
+    
+    /* Hide default streamlit footer noise */
+    footer { visibility: hidden; }
+    #MainMenu { visibility: hidden; }
+    
+    /* Input */
+    .stChatInput {
+        border-radius: 12px !important;
+    }
+    
+    /* Dividers */
+    hr {
+        border-color: #2a2a2e !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 # ========== CONFIG & STORES ==========
 CONFIG = load_config()
@@ -27,9 +123,9 @@ if "current_chat" not in st.session_state:
 
 PROFILE = persona.load_profile(CONFIG.creator_profile_path)
 EFFECTIVE_PROMPT = persona.build_system_prompt(PROFILE)
+ks = st.session_state.stores.kill_switches
 
-# Backwards-compatible call_persona_llm helper
-def call_persona_llm(user_message: str, history: list):
+def call_persona_llm(user_message: str):
     res = core.handle_message(
         text=user_message,
         conversation_id=st.session_state.conversation_id,
@@ -49,203 +145,208 @@ def call_persona_llm(user_message: str, history: list):
         "escalated": res.escalated,
     }
 
+def start_new_conversation():
+    st.session_state.conversation_id = f"chat-{uuid.uuid4().hex[:8]}"
+    st.session_state.current_chat = []
+    st.rerun()
 
 # ========== SIDEBAR ==========
-st.sidebar.title("🖤 Velvet Gate")
-page = st.sidebar.radio("Go to", ["Chat Test", "Dashboard", "Settings"])
-
-ks = st.session_state.stores.kill_switches
-if ks.is_on("global"):
-    st.sidebar.error("🚨 Global Kill Switch ON")
+with st.sidebar:
+    st.markdown("### 🖤 Velvet Gate")
+    st.caption("High-ticket creator concierge")
+    st.markdown("---")
+    
+    page = st.radio(
+        "Navigate",
+        ["Chat", "Dashboard", "Settings"],
+        label_visibility="collapsed",
+    )
+    
+    st.markdown("---")
+    
+    if st.button("＋ New Conversation", use_container_width=True):
+        start_new_conversation()
+    
+    if ks.is_on("global"):
+        st.error("Global Kill Switch ON")
+    else:
+        st.success("System Live")
+    
+    if PROFILE:
+        st.markdown(f"**Active persona:** {PROFILE.get('name', 'Creator')}")
+    
+    st.markdown("---")
+    st.caption("Demo mode · Pre-alpha")
 
 # ========== CHAT PAGE ==========
-if page == "Chat Test":
-    st.title("Velvet Gate")
-    st.caption("Creator concierge — qualifies leads, routes high-value ones to the creator.")
-
-    if PROFILE:
-        st.caption(f"Creator profile loaded: **{PROFILE.get('name', 'Creator')}**")
-    else:
-        st.caption("No creator profile loaded (neutral default concierge voice).")
-
-    # Check if this conversation is paused by kill switch / takeover
-    if ks.is_on("global") or ks.is_on("conversation", st.session_state.conversation_id):
-        st.warning("⚠️ This conversation is currently paused (kill switch / manual takeover active). AI will not respond.")
-
+if page == "Chat":
+    col_title, col_status = st.columns([3, 1])
+    with col_title:
+        st.markdown("# Chat")
+        if PROFILE:
+            st.caption(f"Speaking as **{PROFILE.get('name', 'Creator')}**")
+        else:
+            st.caption("No creator profile loaded")
+    
+    is_taken_over = ks.is_on("global") or ks.is_on("conversation", st.session_state.conversation_id)
+    
+    with col_status:
+        if is_taken_over:
+            st.markdown('<span class="status-pill pill-takeover">TAKEOVER ACTIVE</span>', unsafe_allow_html=True)
+        else:
+            st.markdown('<span class="status-pill pill-live">AI ACTIVE</span>', unsafe_allow_html=True)
+    
+    if is_taken_over:
+        st.warning("You are in manual control of this conversation. AI responses are paused.")
+        if st.button("Return control to AI", type="secondary"):
+            ks.set("conversation", st.session_state.conversation_id, False)
+            st.rerun()
+    
+    # Render history
     for msg in st.session_state.current_chat:
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
             if msg["role"] == "assistant" and "meta" in msg:
                 meta = msg["meta"]
-                st.caption(
-                    f"Score: {meta['score']} ({meta.get('tier', meta.get('category'))}) | "
-                    f"Action: {meta.get('action', '')} | Alert: {meta.get('alert_status', 'n/a')}\n\n"
-                    f"Reason: {meta.get('reason', '')}"
+                tier = meta.get("tier", "").lower()
+                pill_class = "pill-high" if tier == "high" else "pill-medium" if tier == "medium" else "pill-low"
+                st.markdown(
+                    f'<span class="status-pill {pill_class}">{meta.get("tier", "")} · {meta["score"]}</span>  '
+                    f'<span style="color:#7a7570;font-size:0.8rem">{meta.get("reason", "")}</span>',
+                    unsafe_allow_html=True,
                 )
-
-    if prompt := st.chat_input("Test inbound message..."):
-        st.session_state.current_chat.append({"role": "user", "content": prompt})
-
-        with st.chat_message("user"):
-            st.write(prompt)
-
-        result = call_persona_llm(prompt, st.session_state.current_chat)
-
-        assistant_msg = {
-            "role": "assistant",
-            "content": result["reply"],
-            "meta": {
-                "score": result["score"],
-                "tier": result["tier"],
-                "reason": result.get("reason", ""),
-                "signals": result.get("signals", []),
-                "action": result["action"],
-                "alert_status": result.get("alert_status", ""),
-                "refused": result.get("refused", False),
-                "escalated": result.get("escalated", False),
+    
+    # Input
+    if is_taken_over:
+        st.info("Input disabled while you have taken over. Resume AI to continue automated replies.")
+    else:
+        if prompt := st.chat_input("Message as a potential client..."):
+            st.session_state.current_chat.append({"role": "user", "content": prompt})
+            
+            with st.chat_message("user"):
+                st.write(prompt)
+            
+            result = call_persona_llm(prompt)
+            
+            assistant_msg = {
+                "role": "assistant",
+                "content": result["reply"],
+                "meta": {
+                    "score": result["score"],
+                    "tier": result["tier"],
+                    "reason": result.get("reason", ""),
+                    "signals": result.get("signals", []),
+                    "action": result["action"],
+                    "alert_status": result.get("alert_status", ""),
+                    "refused": result.get("refused", False),
+                    "escalated": result.get("escalated", False),
+                }
             }
-        }
-        st.session_state.current_chat.append(assistant_msg)
-
-        with st.chat_message("assistant"):
-            st.write(result["reply"])
-            st.caption(
-                f"Score: {result['score']} ({result['tier']}) | Action: {result['action']} | "
-                f"Alert: {result.get('alert_status', '')}\n\nReason: {result.get('reason', '')}"
-            )
-
-        conv_entry = {
-            "id": st.session_state.conversation_id,
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "preview": prompt[:60],
-            "score": result["score"],
-            "tier": result["tier"].lower(),
-            "reason": result.get("reason", ""),
-            "category": result["tier"].lower(),
-            "action": result["action"],
-        }
-        # Upsert in conversations list
-        st.session_state.conversations = [c for c in st.session_state.conversations if c["id"] != st.session_state.conversation_id]
-        st.session_state.conversations.append(conv_entry)
+            st.session_state.current_chat.append(assistant_msg)
+            
+            with st.chat_message("assistant"):
+                st.write(result["reply"])
+                tier = result["tier"].lower()
+                pill_class = "pill-high" if tier == "high" else "pill-medium" if tier == "medium" else "pill-low"
+                st.markdown(
+                    f'<span class="status-pill {pill_class}">{result["tier"]} · {result["score"]}</span>  '
+                    f'<span style="color:#7a7570;font-size:0.8rem">{result.get("reason", "")}</span>',
+                    unsafe_allow_html=True,
+                )
+            
+            # Update conversation list for dashboard
+            conv_entry = {
+                "id": st.session_state.conversation_id,
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "preview": prompt[:60],
+                "score": result["score"],
+                "tier": result["tier"].lower(),
+                "reason": result.get("reason", ""),
+                "category": result["tier"].lower(),
+                "action": result["action"],
+            }
+            st.session_state.conversations = [
+                c for c in st.session_state.conversations if c["id"] != st.session_state.conversation_id
+            ]
+            st.session_state.conversations.append(conv_entry)
 
 # ========== DASHBOARD ==========
 elif page == "Dashboard":
-    st.title("🖤 Velvet Gate — Dashboard")
-    st.caption("Live ranked lead list, one-click takeover, conversation viewer, and kill switches.")
-
-    # Global Kill Switch Banner / Toggle
+    st.markdown("# Dashboard")
+    st.caption("Ranked leads · one-click takeover · kill switches")
+    
+    # Global kill switch
     global_on = ks.is_on("global")
-    col_gs1, col_gs2 = st.columns([3, 1])
-    with col_gs1:
+    col1, col2 = st.columns([4, 1])
+    with col1:
         if global_on:
-            st.error("🚨 **GLOBAL KILL SWITCH IS ACTIVE** — All AI responses are currently paused system-wide.")
+            st.error("**GLOBAL KILL SWITCH ACTIVE** — All AI responses paused.")
         else:
-            st.success("🟢 System Operational — AI concierge is active.")
-    with col_gs2:
-        new_global = st.toggle("Global Kill Switch", value=global_on)
+            st.success("System operational")
+    with col2:
+        new_global = st.toggle("Kill Switch", value=global_on)
         if new_global != global_on:
             ks.set("global", "on", new_global)
             st.rerun()
-
+    
     st.markdown("---")
-
+    
     total = len(st.session_state.conversations)
     high = len([c for c in st.session_state.conversations if c.get("tier") == "high"])
     avg = sum(c["score"] for c in st.session_state.conversations) / total if total else 0
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Total Chats", total)
-    c2.metric("High Leads", high)
-    c3.metric("Avg Score", f"{avg:.0f}")
-
-    st.markdown("### 🏆 Live Ranked Lead List (Sorted by Score)")
-
-    # Check query params for deep link takeover / conversation selection
-    query_params = st.query_params
-    deep_cid = query_params.get("conversation") or query_params.get("takeover")
-
+    
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Total Chats", total)
+    m2.metric("High Leads", high)
+    m3.metric("Avg Score", f"{avg:.0f}")
+    
+    st.markdown("### Live Ranked Leads")
+    
     if not st.session_state.conversations:
-        st.info("No conversations yet. Go to 'Chat Test' to simulate inbound chats.")
+        st.info("No conversations yet. Go to **Chat** and start talking to generate leads.")
     else:
-        # Sort conversations by score descending
-        ranked_conversations = sorted(st.session_state.conversations, key=lambda c: c.get("score", 0), reverse=True)
-
-        conv_ids = [c["id"] for c in ranked_conversations]
-        default_index = 0
-        if deep_cid and deep_cid in conv_ids:
-            default_index = conv_ids.index(deep_cid)
-
-        selected_cid = st.selectbox(
-            "Select Conversation to View / Take Over",
-            options=conv_ids,
-            index=default_index,
-            format_func=lambda cid: next((f"[{c['tier'].upper()}] Score {c['score']} — {c['timestamp']} — {c['preview'][:40]}... (ID: {cid})" for c in ranked_conversations if c["id"] == cid), cid)
-        )
-
-        selected_conv = next((c for c in ranked_conversations if c["id"] == selected_cid), None)
-
-        if selected_conv:
-            st.markdown(f"#### Conversation Details: `{selected_cid}`")
-            col_d1, col_d2, col_d3 = st.columns(3)
-            col_d1.metric("Score", selected_conv["score"])
-            col_d2.metric("Tier", selected_conv["tier"].capitalize())
-            col_d3.metric("Action", selected_conv.get("action", selected_conv.get("tier", "")))
-
-            if selected_conv.get("reason"):
-                st.info(f"**Reason:** {selected_conv['reason']}")
-
-            # Takeover / Per-Conversation Kill Switch
-            is_taken_over = ks.is_on("conversation", selected_cid)
-            if is_taken_over:
-                st.warning("🔴 **Manual Takeover Active** — AI is paused for this conversation. You are in direct control.")
-            else:
-                st.info("🟢 **AI Active** — AI concierge is handling responses.")
-
-            col_t1, col_t2 = st.columns(2)
-            with col_t1:
-                if is_taken_over:
-                    if st.button("🟢 Return to AI Control (Resume AI)", type="secondary"):
-                        ks.set("conversation", selected_cid, False)
-                        st.success("Resumed AI control for this conversation.")
-                        st.rerun()
-                else:
-                    if st.button("🚨 One-Click Take Over (Pause AI)", type="primary"):
-                        ks.set("conversation", selected_cid, True)
-                        st.success("Taken over! AI paused for this conversation.")
-                        st.rerun()
-
-            st.markdown("##### Message History")
-            history = st.session_state.stores.conversations.get_history(selected_cid)
-            if not history:
-                st.caption("No message history recorded in store for this conversation ID.")
-                st.write(f"**Preview:** {selected_conv.get('preview', '')}")
-            else:
-                for hmsg in history:
-                    with st.chat_message(hmsg.role):
-                        st.write(hmsg.content)
-
-        st.markdown("---")
-        st.subheader("All Conversations (Ranked)")
-        for idx, conv in enumerate(ranked_conversations, 1):
+        ranked = sorted(st.session_state.conversations, key=lambda c: c.get("score", 0), reverse=True)
+        
+        for conv in ranked:
             tier = conv.get("tier", "low")
-            color = "🟢" if tier == "high" else "🟡" if tier == "medium" else "🔴"
-            taken_over = ks.is_on("conversation", conv["id"])
-            takeover_badge = " [🔴 TAKE OVER ACTIVE]" if taken_over else ""
-            st.markdown(
-                f"{idx}. {color} **{conv['timestamp']}** — Score **{conv['score']}** ({tier.upper()}) | "
-                f"`{conv['preview']}...` | Reason: *{conv.get('reason', '')}*{takeover_badge}"
-            )
+            is_taken = ks.is_on("conversation", conv["id"])
+            
+            with st.container():
+                c1, c2, c3 = st.columns([5, 2, 2])
+                with c1:
+                    pill = "pill-high" if tier == "high" else "pill-medium" if tier == "medium" else "pill-low"
+                    st.markdown(
+                        f'<span class="status-pill {pill}">{tier.upper()} · {conv["score"]}</span>  '
+                        f'**{conv["timestamp"]}** — {conv["preview"]}...',
+                        unsafe_allow_html=True,
+                    )
+                    if conv.get("reason"):
+                        st.caption(conv["reason"])
+                with c2:
+                    if is_taken:
+                        st.markdown('<span class="status-pill pill-takeover">TAKEOVER</span>', unsafe_allow_html=True)
+                    else:
+                        st.markdown('<span class="status-pill pill-live">AI</span>', unsafe_allow_html=True)
+                with c3:
+                    if is_taken:
+                        if st.button("Resume AI", key=f"resume_{conv['id']}", use_container_width=True):
+                            ks.set("conversation", conv["id"], False)
+                            st.rerun()
+                    else:
+                        if st.button("Take Over", key=f"take_{conv['id']}", type="primary", use_container_width=True):
+                            ks.set("conversation", conv["id"], True)
+                            st.rerun()
+                st.markdown("---")
 
 # ========== SETTINGS ==========
 elif page == "Settings":
-    st.title("Settings")
-    st.text_area("Effective System Prompt", value=EFFECTIVE_PROMPT, height=280)
+    st.markdown("# Settings")
+    st.caption("Active system prompt and loaded profile")
+    
+    st.text_area("Effective System Prompt", value=EFFECTIVE_PROMPT, height=320)
+    
     if PROFILE:
-        st.success(f"Creator profile loaded from: {CONFIG.creator_profile_path}")
+        st.success(f"Profile loaded: **{PROFILE.get('name', 'Creator')}**")
         st.json(PROFILE)
     else:
-        st.info("No creator profile loaded. Place creator_profile.json in config/ "
-                "or set VG_CREATOR_PROFILE to load a profile.")
-
-st.sidebar.markdown("---")
-st.sidebar.caption("Velvet Gate • Creator Concierge")
+        st.warning("No creator profile found. Place `config/creator_profile.json` in the repo.")
