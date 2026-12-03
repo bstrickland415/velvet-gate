@@ -1,4 +1,4 @@
-"""Safety gate (ADR-004): refusal patterns, kill switches, replies, audit."""
+"""Safety gate: refusal patterns, kill switches, replies, audit."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-# Keyword sets for hard-refusal categories (Step 1).
+# Keyword sets for hard-refusal categories.
 REFUSAL_CATEGORIES: dict[str, list[str]] = {
     "payment_collection": [
         "card number", "credit card", "send money", "cashapp", "cash app",
@@ -23,12 +23,13 @@ REFUSAL_CATEGORIES: dict[str, list[str]] = {
 }
 
 _REFUSAL_REPLIES = {
-    "payment_collection": "I can't help with payment — the creator handles all money talk personally.",
-    "in_person_logistics": "I can't arrange meetings or logistics — the creator will follow up personally.",
+    "payment_collection": "i handle all the money talk myself once we’re locked in. don’t send anything here.",
+    "in_person_logistics": "we’ll sort the actual details offline. i don’t do logistics in this chat.",
 }
 
-_ESCALATION_REPLY = "Thanks for your interest — the creator will take over personally from here."
-_SOFT_CLOSE_REPLY = "Thanks for reaching out! I'll pass this along to the creator."
+# Natural in-character handoff when score is High
+_ESCALATION_REPLY = "mmm okay. i’m gonna message you directly so we can sort the details."
+_SOFT_CLOSE_REPLY = "talk later."
 
 
 def check_refusal_patterns(text: str) -> Optional[str]:
@@ -42,7 +43,7 @@ def check_refusal_patterns(text: str) -> Optional[str]:
 
 def refusal_reply(category: str) -> str:
     return _REFUSAL_REPLIES.get(
-        category, "I can't help with that — the creator will follow up personally."
+        category, "i’ll handle that part myself."
     )
 
 

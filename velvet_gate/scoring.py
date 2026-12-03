@@ -1,8 +1,6 @@
-"""Deterministic, pure lead scoring (ADR-003). No I/O, no LLM, no Streamlit.
+"""Deterministic lead scoring. No I/O, no LLM, no Streamlit.
 
-Signals tags: money_language, low_intent, seriousness, returning_user.
-Base 25; money -> 78-band; low-intent -> floor 12; seriousness -> 50-band;
-returning user +10 (cap 100); thresholds 40/70 from config constants.
+Weights client language for spender potential more heavily.
 """
 
 from __future__ import annotations
@@ -12,21 +10,34 @@ from typing import Optional
 from velvet_gate import config as cfg
 from velvet_gate.models import Message, ScoreResult
 
+# Strong money / booking language
 MONEY_SIGNALS = (
     "how much", "price", "cost", "rate", "rates", "custom", "buy", "pay",
     "payment", "subscription", "pack", "unlock", "budget", "spend",
-    "charge", "costs", "fee", "fees",
+    "charge", "costs", "fee", "fees", "deposit", "retainer",
 )
+
+# Clear booking / time commitment language (strong spender signal)
+BOOKING_SIGNALS = (
+    "book", "booking", "overnight", "a few hours", "couple hours",
+    "two hours", "3 hours", "four hours", "this weekend", "tonight",
+    "tomorrow", "thursday", "friday", "saturday", "available",
+    "i want", "let’s do", "lets do", "i’m ready", "im ready",
+    "ready to book", "how do we do this", "how does this work",
+)
+
 SERIOUSNESS_SIGNALS = (
-    "serious", "interested", "available", "availability", "book", "booking",
-    "tell me more", "details", "how does it work", "regular", "fan",
-    "supporter", "birthday", "gift", "when are you",
+    "serious", "interested", "tell me more", "details",
+    "regular", "fan", "supporter", "gift", "exclusive",
 )
+
 LOW_INTENT_SIGNALS = (
     "free", "send nudes", "send pics", "just looking", "no money", "broke",
-    "freebie", "cheap", "discount", "free stuff",
+    "freebie", "cheap", "discount", "free stuff", "pics first", "prove you’re real",
 )
+
 CASUAL_OPENERS = ("lol", "haha", "hey", "hi", "hello", "yo", "whats up", "what's up")
+
 SCORING_THRESHOLDS = {"medium": cfg.MEDIUM_THRESHOLD, "high": cfg.HIGH_THRESHOLD}
 
 
@@ -61,23 +72,35 @@ def score_message(
     score = cfg.SCORE_BASE
     returning = bool(is_returning_user or returning_user)
 
+    # Strong money language
     money_hits = [w for w in MONEY_SIGNALS if w in lower]
     if money_hits:
         score = max(score, cfg.MONEY_SCORE)
         signals.append("money_language")
 
+    # Clear booking / time commitment language (even stronger)
+    booking_hits = [w for w in BOOKING_SIGNALS if w in lower]
+    if booking_hits:
+        score = max(score, 82)
+        if "money_language" not in signals:
+            signals.append("money_language")
+        signals.append("booking_intent")
+
+    # Profile-specific good phrases
     for phrase in _profile_phrases(profile, "good_phrases"):
         if phrase and phrase in lower:
-            score = max(score, 65)
+            score = max(score, 70)
             if "money_language" not in signals:
                 signals.append("money_language")
             break
 
+    # General seriousness
     serious_hits = [w for w in SERIOUSNESS_SIGNALS if w in lower]
     if serious_hits:
         score = max(score, cfg.SERIOUSNESS_SCORE)
         signals.append("seriousness")
 
+    # Low intent / red flags
     low_hits = [w for w in LOW_INTENT_SIGNALS if w in lower]
     if low_hits:
         score = min(score, cfg.LOW_INTENT_SCORE)
@@ -85,12 +108,12 @@ def score_message(
 
     for phrase in _profile_phrases(profile, "red_flags"):
         if phrase and phrase in lower:
-            score = min(score, 20)
+            score = min(score, 18)
             if "low_intent" not in signals:
                 signals.append("low_intent")
             break
 
-    returning = bool(returning or is_returning_user or returning_user)
+    # Returning user bonus
     if not returning and history and len(history) >= 2:
         user_turns = [m for m in history if m.role == "user"]
         if len(user_turns) >= 2:
@@ -117,8 +140,10 @@ def score_message(
 
 
 def _reason(signals: list[str], score: int, tier: str) -> str:
-    if "money_language" in signals:
-        base = "money language detected"
+    if "booking_intent" in signals:
+        base = "clear booking / time intent"
+    elif "money_language" in signals:
+        base = "money or rate language detected"
     elif "low_intent" in signals:
         base = "low-intent language detected"
     elif "seriousness" in signals:
@@ -139,7 +164,7 @@ def _profile_phrases(profile: Optional[dict], key: str) -> list[str]:
     return [p.strip().lower() for p in raw.replace("\n", ",").split(",") if p.strip()]
 
 
-# Backwards-compat alias used by app.py / tests
+# Backwards-compat alias
 def score_lead(message: str, **kwargs) -> dict:
     result = score_message(message, **kwargs)
     return {
