@@ -1,32 +1,71 @@
 # Velvet Gate
 
-AI concierge for high-ticket creators moving into online content.
-
-It handles the noisy stuff — socials, Reddit, basic chat — speaks in the creator’s voice, scores every lead, and only pings the human when someone actually looks worth talking to.
+**AI concierge for high-ticket creators.**  
+It handles the noisy inbound, speaks in the creator’s actual voice, scores every lead, and only surfaces the ones worth closing.
 
 > “Only the money gets through.”
 
-**Status: Pre-alpha.** Phase 1 foundation and scoring are in. Looking for people who want to help finish the remaining pieces so this can ship.
+**Status:** Working demo + solid foundation. Looking for serious contributors to help finish the production path.
 
 ---
 
-## What’s built
+## Live Demo
 
-- Core package (`velvet_gate/`) — scoring, persona, safety, Telegram, storage, LLM glue
-- Creator questionnaire webapp (Streamlit)
-- Tests for the important paths
-- Architecture and phase docs
+→ [Chat + Scoring + Dashboard](https://share.streamlit.io) *(replace with your real Streamlit URL)*  
+→ [Creator Onboarding Form](https://share.streamlit.io) *(replace with your real URL)*
 
-## What’s next (help wanted)
+Try the two one-click buttons in the Chat page:
+- **Simulate High Lead** — serious buyer energy
+- **Simulate Freebie Bum** — classic time-waster
 
-These are the highest-leverage things left:
+Then go to the Dashboard and hit **Take Over** on a high lead.
 
-1. **Telegram alert path** — high-score leads fire a message with a clean takeover link
-2. **Live credentials + real creator onboarding** — get the first real profiles running
-3. **Hardening & edge cases** around scoring and safety
-4. **Dashboard / takeover flow** polish
+---
 
-If any of that sounds interesting, open an issue or just start a PR. I’m moving fast and will review quickly.
+## What it already does
+
+- Speaks *as* the creator (not a generic assistant)
+- Scores every inbound message for spender potential
+- Natural handoff language when a lead is ready
+- One-click takeover + kill switches
+- Creator profile system (voice, boundaries, rate style, red flags)
+- Working Streamlit demo with dark professional UI
+- Telegram alert plumbing (needs live credentials)
+
+---
+
+## What’s needed next (high leverage)
+
+These are the pieces that turn this from a strong demo into something real operators will pay for:
+
+| Priority | Item | Skills that help |
+|----------|------|------------------|
+| 1 | Live Telegram bot + end-to-end alert → takeover test | Python, Telegram Bot API |
+| 2 | Deploy creator onboarding form + real profile ingestion | Streamlit / simple backend |
+| 3 | Harden scoring with conversation-level signals | Python, light ML or rules engineering |
+| 4 | Multi-creator support (tenant isolation) | Backend architecture |
+| 5 | Simple billing / operator dashboard for multiple creators | Full-stack |
+
+---
+
+## Extras that would make this exceptional
+
+If the right person shows up with the right skills, these are high-upside additions:
+
+- Voice sample → style transfer / better persona lock
+- Automatic conversation summarization for the operator
+- Slack / Discord alert channels in addition to Telegram
+- Lightweight CRM view (regulars, spend history, notes)
+- Rate-card + availability calendar the AI can reference without inventing logistics
+- Simple analytics (conversion rate from chat → takeover → close)
+
+---
+
+## Why this matters
+
+High-ticket creators (escorts, premium companions, elite content creators) are drowning in low-quality inbound. Most existing tools are either too generic or too salesy. Velvet Gate is built to sound like *them*, protect their time, and only escalate real money.
+
+The foundation is already more complete than most “AI side projects.” What’s missing is production hardening and a couple of focused contributors who want to ship something that actually gets used.
 
 ---
 
@@ -36,39 +75,36 @@ If any of that sounds interesting, open an issue or just start a PR. I’m movin
 git clone https://github.com/bstrickland415/velvet-gate.git
 cd velvet-gate
 python -m venv .venv
-source .venv/bin/activate   # or .venv\Scripts\activate on Windows
+source .venv/bin/activate
 pip install -r requirements.txt
+streamlit run app.py
 ```
 
-Look at:
-- `phases/PHASE_1.md` — current build plan
-- `docs/PRODUCT_BRIEF.md` — what this is trying to be
-- `architecture/ARCHITECTURE.md` — how the pieces fit
-- `tests/` — existing coverage
+Key files:
+- `velvet_gate/persona.py` — how the creator voice is built
+- `velvet_gate/scoring.py` — lead scoring logic
+- `velvet_gate/core.py` — message orchestration
+- `app.py` — full demo UI
+- `config/creator_profile.json` — active persona
+- `phases/PHASE_1.md` — original build plan
 
 ---
 
-## Repo layout
+## Philosophy
 
-```
-velvet_gate/     # core package
-webapp/          # creator questionnaire (Streamlit)
-docs/            # product + operator docs
-agents/          # Hermes plan
-architecture/    # architecture notes
-phases/          # phase plans
-tests/           # unit tests
-config/          # example creator profile
-```
+- Speak as the creator, not about the creator
+- Never collect payment or arrange real logistics in chat
+- Always stay fluid and human — never go silent
+- Only escalate real intent
 
 ---
 
 ## License
 
-All rights reserved for now while it’s in pre-alpha.  
-Contributor PRs are welcome under the same terms.
+All rights reserved while in pre-alpha.  
+Contributor PRs are welcome. Serious contributors will be credited and can discuss longer-term involvement.
 
 ---
 
 Built by [@bstrickland415](https://github.com/bstrickland415).  
-Open an issue or PR if you want to jump in.
+Open an issue or PR if you want to help turn this into something real.
