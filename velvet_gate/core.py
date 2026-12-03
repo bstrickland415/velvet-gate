@@ -1,4 +1,8 @@
-"""End-to-end orchestrator (ADR-004 order). Never raises."""
+"""End-to-end orchestrator. Never raises.
+
+Always generates a real in-character reply so the chat stays fluid.
+High score only controls alerting + takeover, not silence.
+"""
 
 from __future__ import annotations
 
@@ -31,14 +35,14 @@ def handle_message(
     # 1. Kill switches — refuse before any LLM call.
     if safety.check_kill_switches(st, channel=channel, conversation_id=conversation_id):
         score = score_message(text, history=st.conversations.get_history(conversation_id))
-        reply = "The assistant is currently paused."
+        reply = "i’ll be right back."
         audit_id = safety.audit(
             st, conversation_id=conversation_id, channel=channel,
             user_id=user_id, result=score, reply=reply, refusal_category="kill_switch",
         )
         return HandleResult(reply, score, conversation_id, "skipped_kill_switch", refused=True, audit_id=audit_id)
 
-    # 2. Refusal patterns — fixed safe reply, no LLM.
+    # 2. Refusal patterns — still answer in character, but firmly.
     category = safety.check_refusal_patterns(text)
     if category:
         score = score_message(text, history=st.conversations.get_history(conversation_id))
@@ -56,21 +60,33 @@ def handle_message(
     is_returning = st.regulars.is_regular(user_id) if user_id != "anonymous" else False
     score = score_message(text, is_returning_user=is_returning, history=history)
 
-    # 4. High -> forced escalation reply, no LLM.
     escalated = score.tier == "high"
-    if escalated:
-        reply = safety.escalation_reply()
-    else:
-        # 5. LLM call.
-        try:
-            profile = persona.load_profile(cfg.creator_profile_path)
-            system_prompt = persona.build_system_prompt(profile)
-            messages = persona.build_messages(system_prompt, history, text, window=cfg.history_window)
-            reply = llm.chat_completion(cfg, messages)
-        except llm.LLMError as exc:
-            reply = f"Assistant unavailable: {exc}"
 
-    # 6. High alert (deduped per conversation).
+    # 4. Always generate a real reply with the LLM so the chat stays fluid.
+    try:
+        profile = persona.load_profile(cfg.creator_profile_path)
+        system_prompt = persona.build_system_prompt(profile)
+
+        # When the lead is high, gently push the model toward closing / handoff
+        # without killing the conversation.
+        if escalated:
+            system_prompt += (
+                "\n\nThis person is showing strong buyer energy. "
+                "Stay fully in character, keep responding, and lean toward "
+                "taking things private / handing off so you can close the deal. "
+                "Do not go silent."
+            )
+
+        messages = persona.build_messages(system_prompt, history, text, window=cfg.history_window)
+        reply = llm.chat_completion(cfg, messages)
+    except llm.LLMError as exc:
+        # Fallback only if the model is completely unavailable
+        if escalated:
+            reply = safety.escalation_reply()
+        else:
+            reply = f"one sec — having a moment. try me again."
+
+    # 5. High alert (deduped per conversation).
     alert_status = "skipped_not_high"
     if escalated:
         if already_alerted_high(st, conversation_id):
@@ -87,7 +103,7 @@ def handle_message(
             )
             mark_alerted_high(st, conversation_id)
 
-    # 7. Record regular on High, append turns, audit.
+    # 6. Record regular on High, append turns, audit.
     if escalated and user_id != "anonymous":
         st.regulars.record(user_id, score=score.score, tier=score.tier)
     st.conversations.append(conversation_id, Message("user", text))
