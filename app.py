@@ -13,46 +13,28 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ========== CUSTOM CSS — dark professional look ==========
+# ========== CUSTOM CSS ==========
 st.markdown("""
 <style>
-    /* Global dark theme */
-    .stApp {
-        background-color: #0e0e0f;
-        color: #e8e6e3;
-    }
-    
-    /* Sidebar */
+    .stApp { background-color: #0e0e0f; color: #e8e6e3; }
     section[data-testid="stSidebar"] {
         background-color: #141416;
         border-right: 1px solid #2a2a2e;
     }
-    section[data-testid="stSidebar"] .stMarkdown {
-        color: #c9c5c0;
-    }
-    
-    /* Headers */
+    section[data-testid="stSidebar"] .stMarkdown { color: #c9c5c0; }
     h1, h2, h3 {
         color: #f5f2ed !important;
         font-weight: 600;
         letter-spacing: -0.02em;
     }
-    
-    /* Metrics */
     [data-testid="stMetric"] {
         background: #1a1a1d;
         border: 1px solid #2c2c30;
         border-radius: 12px;
         padding: 12px 16px;
     }
-    [data-testid="stMetricLabel"] {
-        color: #9a9590 !important;
-    }
-    [data-testid="stMetricValue"] {
-        color: #f0ebe3 !important;
-    }
-    
-    /* Chat messages */
+    [data-testid="stMetricLabel"] { color: #9a9590 !important; }
+    [data-testid="stMetricValue"] { color: #f0ebe3 !important; }
     [data-testid="stChatMessage"] {
         background-color: #161618;
         border: 1px solid #2a2a2e;
@@ -60,25 +42,16 @@ st.markdown("""
         padding: 12px 16px;
         margin-bottom: 8px;
     }
-    
-    /* Buttons */
     .stButton > button {
         border-radius: 10px;
         font-weight: 500;
         border: 1px solid #3a3a40;
-        transition: all 0.15s ease;
     }
     .stButton > button[kind="primary"] {
         background: linear-gradient(135deg, #8b5a2b, #c9a66b);
         color: #0e0e0f;
         border: none;
     }
-    .stButton > button[kind="primary"]:hover {
-        background: linear-gradient(135deg, #a06d35, #ddb87a);
-        color: #0e0e0f;
-    }
-    
-    /* Status banners */
     .status-pill {
         display: inline-block;
         padding: 4px 12px;
@@ -92,24 +65,13 @@ st.markdown("""
     .pill-low { background: #1a1a1d; color: #8a8580; border: 1px solid #333; }
     .pill-takeover { background: #2a1212; color: #e07a7a; border: 1px solid #5c2828; }
     .pill-live { background: #122a18; color: #7ae09a; border: 1px solid #285c38; }
-    
-    /* Hide default streamlit footer noise */
     footer { visibility: hidden; }
     #MainMenu { visibility: hidden; }
-    
-    /* Input */
-    .stChatInput {
-        border-radius: 12px !important;
-    }
-    
-    /* Dividers */
-    hr {
-        border-color: #2a2a2e !important;
-    }
+    hr { border-color: #2a2a2e !important; }
 </style>
 """, unsafe_allow_html=True)
 
-# ========== CONFIG & STORES ==========
+# ========== STATE ==========
 CONFIG = load_config()
 
 if "stores" not in st.session_state:
@@ -145,6 +107,44 @@ def call_persona_llm(user_message: str):
         "escalated": res.escalated,
     }
 
+def process_message(prompt: str):
+    """Shared path for real input and simulate buttons."""
+    st.session_state.current_chat.append({"role": "user", "content": prompt})
+
+    result = call_persona_llm(prompt)
+
+    assistant_msg = {
+        "role": "assistant",
+        "content": result["reply"],
+        "meta": {
+            "score": result["score"],
+            "tier": result["tier"],
+            "reason": result.get("reason", ""),
+            "signals": result.get("signals", []),
+            "action": result["action"],
+            "alert_status": result.get("alert_status", ""),
+            "refused": result.get("refused", False),
+            "escalated": result.get("escalated", False),
+        }
+    }
+    st.session_state.current_chat.append(assistant_msg)
+
+    conv_entry = {
+        "id": st.session_state.conversation_id,
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "preview": prompt[:60],
+        "score": result["score"],
+        "tier": result["tier"].lower(),
+        "reason": result.get("reason", ""),
+        "category": result["tier"].lower(),
+        "action": result["action"],
+    }
+    st.session_state.conversations = [
+        c for c in st.session_state.conversations if c["id"] != st.session_state.conversation_id
+    ]
+    st.session_state.conversations.append(conv_entry)
+    st.rerun()
+
 def start_new_conversation():
     st.session_state.conversation_id = f"chat-{uuid.uuid4().hex[:8]}"
     st.session_state.current_chat = []
@@ -155,26 +155,22 @@ with st.sidebar:
     st.markdown("### 🖤 Velvet Gate")
     st.caption("High-ticket creator concierge")
     st.markdown("---")
-    
-    page = st.radio(
-        "Navigate",
-        ["Chat", "Dashboard", "Settings"],
-        label_visibility="collapsed",
-    )
-    
+
+    page = st.radio("Navigate", ["Chat", "Dashboard", "Settings"], label_visibility="collapsed")
+
     st.markdown("---")
-    
+
     if st.button("＋ New Conversation", use_container_width=True):
         start_new_conversation()
-    
+
     if ks.is_on("global"):
         st.error("Global Kill Switch ON")
     else:
         st.success("System Live")
-    
+
     if PROFILE:
         st.markdown(f"**Active persona:** {PROFILE.get('name', 'Creator')}")
-    
+
     st.markdown("---")
     st.caption("Demo mode · Pre-alpha")
 
@@ -187,22 +183,37 @@ if page == "Chat":
             st.caption(f"Speaking as **{PROFILE.get('name', 'Creator')}**")
         else:
             st.caption("No creator profile loaded")
-    
+
     is_taken_over = ks.is_on("global") or ks.is_on("conversation", st.session_state.conversation_id)
-    
+
     with col_status:
         if is_taken_over:
             st.markdown('<span class="status-pill pill-takeover">TAKEOVER ACTIVE</span>', unsafe_allow_html=True)
         else:
             st.markdown('<span class="status-pill pill-live">AI ACTIVE</span>', unsafe_allow_html=True)
-    
+
     if is_taken_over:
-        st.warning("You are in manual control of this conversation. AI responses are paused.")
+        st.warning("You are in manual control. AI responses are paused.")
         if st.button("Return control to AI", type="secondary"):
             ks.set("conversation", st.session_state.conversation_id, False)
             st.rerun()
-    
-    # Render history
+
+    # Demo buttons
+    if not is_taken_over:
+        st.markdown("##### Quick Demo")
+        d1, d2 = st.columns(2)
+        with d1:
+            if st.button("🔥 Simulate High Lead", use_container_width=True, type="primary"):
+                process_message(
+                    "Hey, I’m looking for a few hours this weekend. I know how this works and I’m ready to book if the energy is right. What’s the rough range for something like that?"
+                )
+        with d2:
+            if st.button("🤡 Simulate Freebie Bum", use_container_width=True):
+                process_message(
+                    "yo send free pics real quick. do you do discounts? i’m broke but i’m cute lol just looking for free stuff"
+                )
+
+    # History
     for msg in st.session_state.current_chat:
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
@@ -215,72 +226,24 @@ if page == "Chat":
                     f'<span style="color:#7a7570;font-size:0.8rem">{meta.get("reason", "")}</span>',
                     unsafe_allow_html=True,
                 )
-    
+
     # Input
     if is_taken_over:
-        st.info("Input disabled while you have taken over. Resume AI to continue automated replies.")
+        st.info("Input disabled while you have taken over.")
     else:
         if prompt := st.chat_input("Message as a potential client..."):
-            st.session_state.current_chat.append({"role": "user", "content": prompt})
-            
-            with st.chat_message("user"):
-                st.write(prompt)
-            
-            result = call_persona_llm(prompt)
-            
-            assistant_msg = {
-                "role": "assistant",
-                "content": result["reply"],
-                "meta": {
-                    "score": result["score"],
-                    "tier": result["tier"],
-                    "reason": result.get("reason", ""),
-                    "signals": result.get("signals", []),
-                    "action": result["action"],
-                    "alert_status": result.get("alert_status", ""),
-                    "refused": result.get("refused", False),
-                    "escalated": result.get("escalated", False),
-                }
-            }
-            st.session_state.current_chat.append(assistant_msg)
-            
-            with st.chat_message("assistant"):
-                st.write(result["reply"])
-                tier = result["tier"].lower()
-                pill_class = "pill-high" if tier == "high" else "pill-medium" if tier == "medium" else "pill-low"
-                st.markdown(
-                    f'<span class="status-pill {pill_class}">{result["tier"]} · {result["score"]}</span>  '
-                    f'<span style="color:#7a7570;font-size:0.8rem">{result.get("reason", "")}</span>',
-                    unsafe_allow_html=True,
-                )
-            
-            # Update conversation list for dashboard
-            conv_entry = {
-                "id": st.session_state.conversation_id,
-                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                "preview": prompt[:60],
-                "score": result["score"],
-                "tier": result["tier"].lower(),
-                "reason": result.get("reason", ""),
-                "category": result["tier"].lower(),
-                "action": result["action"],
-            }
-            st.session_state.conversations = [
-                c for c in st.session_state.conversations if c["id"] != st.session_state.conversation_id
-            ]
-            st.session_state.conversations.append(conv_entry)
+            process_message(prompt)
 
 # ========== DASHBOARD ==========
 elif page == "Dashboard":
     st.markdown("# Dashboard")
     st.caption("Ranked leads · one-click takeover · kill switches")
-    
-    # Global kill switch
+
     global_on = ks.is_on("global")
     col1, col2 = st.columns([4, 1])
     with col1:
         if global_on:
-            st.error("**GLOBAL KILL SWITCH ACTIVE** — All AI responses paused.")
+            st.error("**GLOBAL KILL SWITCH ACTIVE**")
         else:
             st.success("System operational")
     with col2:
@@ -288,29 +251,29 @@ elif page == "Dashboard":
         if new_global != global_on:
             ks.set("global", "on", new_global)
             st.rerun()
-    
+
     st.markdown("---")
-    
+
     total = len(st.session_state.conversations)
     high = len([c for c in st.session_state.conversations if c.get("tier") == "high"])
     avg = sum(c["score"] for c in st.session_state.conversations) / total if total else 0
-    
+
     m1, m2, m3 = st.columns(3)
     m1.metric("Total Chats", total)
     m2.metric("High Leads", high)
     m3.metric("Avg Score", f"{avg:.0f}")
-    
+
     st.markdown("### Live Ranked Leads")
-    
+
     if not st.session_state.conversations:
-        st.info("No conversations yet. Go to **Chat** and start talking to generate leads.")
+        st.info("No conversations yet. Use the Chat page or the Simulate buttons.")
     else:
         ranked = sorted(st.session_state.conversations, key=lambda c: c.get("score", 0), reverse=True)
-        
+
         for conv in ranked:
             tier = conv.get("tier", "low")
             is_taken = ks.is_on("conversation", conv["id"])
-            
+
             with st.container():
                 c1, c2, c3 = st.columns([5, 2, 2])
                 with c1:
@@ -342,11 +305,11 @@ elif page == "Dashboard":
 elif page == "Settings":
     st.markdown("# Settings")
     st.caption("Active system prompt and loaded profile")
-    
+
     st.text_area("Effective System Prompt", value=EFFECTIVE_PROMPT, height=320)
-    
+
     if PROFILE:
         st.success(f"Profile loaded: **{PROFILE.get('name', 'Creator')}**")
         st.json(PROFILE)
     else:
-        st.warning("No creator profile found. Place `config/creator_profile.json` in the repo.")
+        st.warning("No creator profile found.")
