@@ -12,7 +12,7 @@ It handles the noisy inbound, speaks in the creator’s actual voice, scores eve
 ## Live Demo
 
 → [Chat + Scoring + Dashboard](https://velvet-gate-dashboard.streamlit.app/)  
-→ Creator Onboarding Form *(still needs its own deploy)*
+→ [Creator Onboarding Form](https://velvet-gate-questionare.streamlit.app/)
 
 Try the two one-click buttons in the Chat page:
 - **Simulate High Lead** — serious buyer energy
@@ -30,7 +30,7 @@ Then go to the Dashboard and hit **Take Over** on a high lead.
 - One-click takeover + kill switches
 - Creator profile system (voice, boundaries, rate style, red flags)
 - Working Streamlit demo with dark professional UI
-- Telegram alert plumbing (needs live credentials)
+- Live Telegram alerts on high leads
 
 ---
 
@@ -40,11 +40,10 @@ These are the pieces that turn this from a strong demo into something real opera
 
 | Priority | Item | Skills that help |
 |----------|------|------------------|
-| 1 | Live Telegram bot + end-to-end alert → takeover test | Python, Telegram Bot API |
-| 2 | Deploy creator onboarding form + real profile ingestion | Streamlit / simple backend |
-| 3 | Harden scoring with conversation-level signals | Python, light ML or rules engineering |
-| 4 | Multi-creator support (tenant isolation) | Backend architecture |
-| 5 | Simple billing / operator dashboard for multiple creators | Full-stack |
+| 1 | Harden scoring with conversation-level signals | Python, light rules engineering |
+| 2 | Profile ingestion from onboarding form into main app | Streamlit / simple backend |
+| 3 | Multi-creator support (tenant isolation) | Backend architecture |
+| 4 | Simple billing / operator dashboard for multiple creators | Full-stack |
 
 ---
 
