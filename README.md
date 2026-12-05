@@ -11,8 +11,8 @@ It handles the noisy inbound, speaks in the creator’s actual voice, scores eve
 
 ## Live Demo
 
-→ [Chat + Scoring + Dashboard](https://share.streamlit.io) *(replace with your real Streamlit URL)*  
-→ [Creator Onboarding Form](https://share.streamlit.io) *(replace with your real URL)*
+→ [Chat + Scoring + Dashboard](https://velvet-gate-dashboard.streamlit.app/)  
+→ Creator Onboarding Form *(still needs its own deploy)*
 
 Try the two one-click buttons in the Chat page:
 - **Simulate High Lead** — serious buyer energy
